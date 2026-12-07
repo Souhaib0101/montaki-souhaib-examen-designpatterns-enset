@@ -1,5 +1,6 @@
 package net.montaki.examendesignpatterns;
 
+import net.montaki.examendesignpatterns.adapter.AncienTarifAdapter;
 import net.montaki.examendesignpatterns.model.*;
 import net.montaki.examendesignpatterns.strategy.TarifExpress;
 import net.montaki.examendesignpatterns.strategy.TarifStandard;
@@ -33,6 +34,16 @@ public class ExamenDesignPatternsApplication {
         premier.setPolitiqueTarifaire(new TarifExpress());
         verifierMontant(24.80, premier.calculerCout(expedition.getColis()), "Même tronçon en express");
         verifierMontant(36.40, expedition.estimerCout(), "Total express + standard");
+
+        AncienTarifAdapter ancienTarif = new AncienTarifAdapter((poidsGrammes, distanceKm) -> {
+            verifier(poidsGrammes == 2001 && distanceKm == 45, "Ancienne API : 2,0006 kg → 2001 g et 45 km");
+            return 1234;
+        });
+        second.setPolitiqueTarifaire(ancienTarif);
+        verifierMontant(12.34, second.calculerCout(new Colis("C-002", 2.0006)), "1234 centimes convertis en DH");
+        verifierRefus(ArithmeticException.class, () -> ancienTarif.calculerCout(3_000_000, 45),
+                "Poids en grammes hors de la capacité de l’ancienne API");
+        second.setPolitiqueTarifaire(new TarifStandard());
     }
 
     private static void verifierMontant(double attendu, double obtenu, String scenario) {
