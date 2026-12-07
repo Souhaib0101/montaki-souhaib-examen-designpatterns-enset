@@ -1,5 +1,8 @@
 package net.montaki.examendesignpatterns;
 
+
+import net.montaki.examendesignpatterns.aspects.*;
+
 import net.montaki.examendesignpatterns.adapter.AncienTarifAdapter;
 import net.montaki.examendesignpatterns.decorator.ManutentionSpeciale;
 import net.montaki.examendesignpatterns.decorator.SuiviRenforce;

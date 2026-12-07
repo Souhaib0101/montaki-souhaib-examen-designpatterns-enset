@@ -7,13 +7,13 @@ import org.aspectj.lang.annotation.Aspect;
 @Aspect
 public class JournalisationAspect {
     @Around("""
-            execution(* ma.enset.model..*.*(..))
-            || execution(* ma.enset.strategy..*.*(..))
-            || execution(* ma.enset.legacy..*.*(..))
-            || execution(* ma.enset.adapter..*.*(..))
-            || execution(* ma.enset.state..*.*(..))
-            || execution(* ma.enset.observer..*.*(..))
-            || execution(* ma.enset.decorator..*.*(..))
+            execution(* net.montaki.examendesignpatterns.model..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.strategy..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.legacy..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.adapter..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.state..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.observer..*.*(..))
+            || execution(* net.montaki.examendesignpatterns.decorator..*.*(..))
             """)
     public Object journaliser(ProceedingJoinPoint appel) throws Throwable {
         String methode = appel.getSignature().toShortString();

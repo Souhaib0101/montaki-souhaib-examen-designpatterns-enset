@@ -5,11 +5,14 @@ import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.DeclarePrecedence;
 
 @Aspect
-@DeclarePrecedence("ma.enset.aspects.JournalisationAspect, ma.enset.aspects.SecuriteAspect")
+@DeclarePrecedence("""
+        net.montaki.examendesignpatterns.aspects.JournalisationAspect,
+        net.montaki.examendesignpatterns.aspects.SecuriteAspect
+        """)
 public class SecuriteAspect {
     @Before("""
-            execution(void ma.enset.model.Expedition.expedier())
-            || execution(void ma.enset.model.Expedition.confirmerLivraison())
+            execution(void net.montaki.examendesignpatterns.model.Expedition.expedier())
+            || execution(void net.montaki.examendesignpatterns.model.Expedition.confirmerLivraison())
             """)
     public void verifierRole() {
         if (ContexteUtilisateur.roleCourant() != Role.AGENT) {
