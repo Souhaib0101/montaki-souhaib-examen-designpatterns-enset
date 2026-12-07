@@ -13,13 +13,11 @@ import net.montaki.examendesignpatterns.state.EnTransit;
 import net.montaki.examendesignpatterns.state.Livree;
 import net.montaki.examendesignpatterns.strategy.TarifExpress;
 import net.montaki.examendesignpatterns.strategy.TarifStandard;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-@SpringBootApplication
 public class ExamenDesignPatternsApplication {
     public static void main(String[] args) {
         ContexteUtilisateur.definirRole(Role.AGENT);
