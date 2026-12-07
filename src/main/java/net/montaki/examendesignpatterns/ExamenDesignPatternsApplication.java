@@ -1,9 +1,12 @@
 package net.montaki.examendesignpatterns;
 
 import net.montaki.examendesignpatterns.model.*;
+import net.montaki.examendesignpatterns.strategy.TarifExpress;
+import net.montaki.examendesignpatterns.strategy.TarifStandard;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import java.util.List;
+import java.util.Locale;
 
 @SpringBootApplication
 public class ExamenDesignPatternsApplication {
@@ -12,17 +15,29 @@ public class ExamenDesignPatternsApplication {
         Site rabat = new Site("RAB", "Rabat", TypeSite.CENTRE_TRI);
         Site kenitra = new Site("KEN", "Kénitra", TypeSite.POINT_RELAIS);
         Expedition expedition = new Expedition(new Colis("C-001", 2));
-        Troncon premier = new Troncon(casa, rabat, 90);
-        Troncon second = new Troncon(rabat, kenitra, 45);
+        Troncon premier = new Troncon(casa, rabat, 90, new TarifStandard());
+        Troncon second = new Troncon(rabat, kenitra, 45, new TarifStandard());
         List<Troncon> trajet = List.of(premier, second);
+        verifierRefus(IllegalStateException.class, expedition::estimerCout, "Estimation sans itinéraire");
         expedition.modifierItineraire(trajet);
         verifier(expedition.getItineraire().equals(trajet), "Deux tronçons ordonnés");
         verifierRefus(IllegalArgumentException.class, () -> new Colis("INVALIDE", 0), "Poids nul");
-        verifierRefus(IllegalArgumentException.class, () -> new Troncon(casa, rabat, -1), "Distance négative");
+        verifierRefus(IllegalArgumentException.class, () -> new Troncon(casa, rabat, -1, new TarifStandard()),
+                "Distance négative");
         verifierRefus(IllegalArgumentException.class, () -> expedition.modifierItineraire(List.of()), "Itinéraire vide");
         verifierRefus(IllegalArgumentException.class, () -> expedition.modifierItineraire(List.of(second, premier)),
                 "Itinéraire discontinu");
         verifier(expedition.getItineraire().equals(trajet), "Itinéraire conservé après un refus");
+
+        verifierMontant(15.20, premier.calculerCout(expedition.getColis()), "Tronçon standard");
+        premier.setPolitiqueTarifaire(new TarifExpress());
+        verifierMontant(24.80, premier.calculerCout(expedition.getColis()), "Même tronçon en express");
+        verifierMontant(36.40, expedition.estimerCout(), "Total express + standard");
+    }
+
+    private static void verifierMontant(double attendu, double obtenu, String scenario) {
+        verifier(Math.abs(attendu - obtenu) < 1e-9,
+                String.format(Locale.ROOT, "%s : %.2f DH (attendu %.2f DH)", scenario, obtenu, attendu));
     }
 
     private static void verifier(boolean condition, String scenario) {

@@ -1,7 +1,6 @@
 package net.montaki.examendesignpatterns.model;
 
 import net.montaki.examendesignpatterns.model.Troncon;
-
 import java.util.List;
 import java.util.Objects;
 
@@ -34,5 +33,20 @@ public class Expedition {
             }
         }
         itineraire = nouvelItineraire;
+    }
+
+    public double estimerCout() {
+        verifierItineraire();
+        double total = 0;
+        for (Troncon troncon : itineraire) {
+            total += troncon.calculerCout(colis);
+        }
+        return total;
+    }
+
+    private void verifierItineraire() {
+        if (itineraire.isEmpty()) {
+            throw new IllegalStateException("Aucun itinéraire défini");
+        }
     }
 }
