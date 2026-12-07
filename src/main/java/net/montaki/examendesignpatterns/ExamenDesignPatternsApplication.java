@@ -1,6 +1,8 @@
 package net.montaki.examendesignpatterns;
 
 import net.montaki.examendesignpatterns.adapter.AncienTarifAdapter;
+import net.montaki.examendesignpatterns.decorator.ManutentionSpeciale;
+import net.montaki.examendesignpatterns.decorator.SuiviRenforce;
 import net.montaki.examendesignpatterns.model.*;
 import net.montaki.examendesignpatterns.observer.ObservateurExpedition;
 import net.montaki.examendesignpatterns.state.EnPreparation;
@@ -62,6 +64,14 @@ public class ExamenDesignPatternsApplication {
         verifierRefus(ArithmeticException.class, () -> ancienTarif.calculerCout(3_000_000, 45),
                 "Poids en grammes hors de la capacité de l’ancienne API");
         second.setPolitiqueTarifaire(new TarifStandard());
+
+        premier.ajouterOption(SuiviRenforce::new);
+        verifierMontant(39.40, expedition.estimerCout(), "Total avec suivi renforcé");
+        premier.ajouterOption(ManutentionSpeciale::new);
+        verifierMontant(46.40, expedition.estimerCout(), "Total avec les deux options cumulées");
+        verifierMontant(11.60, second.calculerCout(expedition.getColis()), "Second tronçon sans option");
+        premier.setPolitiqueTarifaire(new TarifStandard());
+        verifierMontant(36.80, expedition.estimerCout(), "Options conservées après remplacement du tarif");
 
         verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Confirmation en préparation");
         verifier(notifications.isEmpty(), "Aucune notification pour les opérations refusées");

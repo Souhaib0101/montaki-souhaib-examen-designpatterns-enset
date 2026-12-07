@@ -3,6 +3,7 @@ package net.montaki.examendesignpatterns.model;
 import net.montaki.examendesignpatterns.strategy.PolitiqueTarifaire;
 
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 
 public class Troncon {
@@ -10,6 +11,7 @@ public class Troncon {
     private final Site arrivee;
     private final double distanceKm;
     private PolitiqueTarifaire politiqueTarifaire;
+    private PolitiqueTarifaire tarifAvecOptions = this::calculerTarifDeBase;
 
     public Troncon(Site depart, Site arrivee, double distanceKm, PolitiqueTarifaire politiqueTarifaire) {
         this.depart = Objects.requireNonNull(depart);
@@ -37,7 +39,15 @@ public class Troncon {
         this.politiqueTarifaire = Objects.requireNonNull(politiqueTarifaire);
     }
 
+    public void ajouterOption(UnaryOperator<PolitiqueTarifaire> decorer) {
+        tarifAvecOptions = Objects.requireNonNull(decorer.apply(tarifAvecOptions));
+    }
+
     public double calculerCout(Colis colis) {
-        return politiqueTarifaire.calculerCout(colis.poidsKg(), distanceKm);
+        return tarifAvecOptions.calculerCout(colis.poidsKg(), distanceKm);
+    }
+
+    private double calculerTarifDeBase(double poidsKg, double distanceKm) {
+        return politiqueTarifaire.calculerCout(poidsKg, distanceKm);
     }
 }
