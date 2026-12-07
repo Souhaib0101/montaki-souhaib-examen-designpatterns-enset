@@ -19,6 +19,15 @@ import java.util.Locale;
 @SpringBootApplication
 public class ExamenDesignPatternsApplication {
     public static void main(String[] args) {
+        ContexteUtilisateur.definirRole(Role.AGENT);
+        try {
+            executerScenarios();
+        } finally {
+            ContexteUtilisateur.reinitialiser();
+        }
+    }
+
+    private static void executerScenarios() {
         Site casa = new Site("CAS", "Casablanca", TypeSite.DEPOT);
         Site rabat = new Site("RAB", "Rabat", TypeSite.CENTRE_TRI);
         Site kenitra = new Site("KEN", "Kénitra", TypeSite.POINT_RELAIS);
@@ -74,7 +83,11 @@ public class ExamenDesignPatternsApplication {
         verifierMontant(36.80, expedition.estimerCout(), "Options conservées après remplacement du tarif");
 
         verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Confirmation en préparation");
+        ContexteUtilisateur.definirRole(Role.VISITEUR);
+        verifierRefus(SecurityException.class, expedition::expedier, "Expédition refusée au visiteur");
+        verifier(expedition.getEtat() instanceof EnPreparation, "État inchangé après refus d’expédition");
         verifier(notifications.isEmpty(), "Aucune notification pour les opérations refusées");
+        ContexteUtilisateur.definirRole(Role.AGENT);
         expedition.expedier();
         verifier(expedition.getEtat() instanceof EnTransit, "Passage en transit");
         verifier(notifications.equals(List.of("Tableau de bord : En transit", "Information client : En transit")),
@@ -84,6 +97,11 @@ public class ExamenDesignPatternsApplication {
                 "Modification en transit");
         verifier(expedition.getEtat() instanceof EnTransit && expedition.getItineraire().equals(trajet),
                 "État et itinéraire conservés en transit");
+        ContexteUtilisateur.definirRole(Role.VISITEUR);
+        verifierRefus(SecurityException.class, expedition::confirmerLivraison, "Livraison refusée au visiteur");
+        verifier(expedition.getEtat() instanceof EnTransit && notifications.size() == 2,
+                "État et notifications inchangés après refus de confirmation");
+        ContexteUtilisateur.definirRole(Role.AGENT);
         expedition.desabonner(informationClient);
         expedition.confirmerLivraison();
         verifier(expedition.getEtat() instanceof Livree, "Passage à livrée");
