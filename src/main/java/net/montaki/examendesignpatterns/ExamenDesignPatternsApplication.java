@@ -2,6 +2,9 @@ package net.montaki.examendesignpatterns;
 
 import net.montaki.examendesignpatterns.adapter.AncienTarifAdapter;
 import net.montaki.examendesignpatterns.model.*;
+import net.montaki.examendesignpatterns.state.EnPreparation;
+import net.montaki.examendesignpatterns.state.EnTransit;
+import net.montaki.examendesignpatterns.state.Livree;
 import net.montaki.examendesignpatterns.strategy.TarifExpress;
 import net.montaki.examendesignpatterns.strategy.TarifStandard;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -20,6 +23,8 @@ public class ExamenDesignPatternsApplication {
         Troncon second = new Troncon(rabat, kenitra, 45, new TarifStandard());
         List<Troncon> trajet = List.of(premier, second);
         verifierRefus(IllegalStateException.class, expedition::estimerCout, "Estimation sans itinéraire");
+        verifierRefus(IllegalStateException.class, expedition::expedier, "Expédition sans itinéraire");
+        verifier(expedition.getEtat() instanceof EnPreparation, "L’expédition reste en préparation");
         expedition.modifierItineraire(trajet);
         verifier(expedition.getItineraire().equals(trajet), "Deux tronçons ordonnés");
         verifierRefus(IllegalArgumentException.class, () -> new Colis("INVALIDE", 0), "Poids nul");
@@ -44,6 +49,19 @@ public class ExamenDesignPatternsApplication {
         verifierRefus(ArithmeticException.class, () -> ancienTarif.calculerCout(3_000_000, 45),
                 "Poids en grammes hors de la capacité de l’ancienne API");
         second.setPolitiqueTarifaire(new TarifStandard());
+
+        verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Confirmation en préparation");
+        expedition.expedier();
+        verifier(expedition.getEtat() instanceof EnTransit, "Passage en transit");
+        verifierRefus(IllegalStateException.class, expedition::expedier, "Seconde expédition en transit");
+        verifierRefus(IllegalStateException.class, () -> expedition.modifierItineraire(List.of(second)),
+                "Modification en transit");
+        verifier(expedition.getEtat() instanceof EnTransit && expedition.getItineraire().equals(trajet),
+                "État et itinéraire conservés en transit");
+        expedition.confirmerLivraison();
+        verifier(expedition.getEtat() instanceof Livree, "Passage à livrée");
+        verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Seconde confirmation");
+        verifier(expedition.getEtat() instanceof Livree, "L’expédition reste livrée");
     }
 
     private static void verifierMontant(double attendu, double obtenu, String scenario) {
