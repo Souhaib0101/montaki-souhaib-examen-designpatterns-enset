@@ -1,16 +1,20 @@
 package net.montaki.examendesignpatterns.model;
 
 import net.montaki.examendesignpatterns.model.Troncon;
+import net.montaki.examendesignpatterns.observer.ObservateurExpedition;
 import net.montaki.examendesignpatterns.state.EnPreparation;
 import net.montaki.examendesignpatterns.state.EtatExpedition;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class Expedition {
     private final Colis colis;
     private List<Troncon> itineraire = List.of();
     private EtatExpedition etat = new EnPreparation();
+    private final Set<ObservateurExpedition> observateurs = new LinkedHashSet<>();
 
     public Expedition(Colis colis) {
         this.colis = Objects.requireNonNull(colis);
@@ -52,8 +56,23 @@ public class Expedition {
         changerEtat(etat.confirmerLivraison());
     }
 
+    public void abonner(ObservateurExpedition observateur) {
+        observateurs.add(Objects.requireNonNull(observateur));
+    }
+
+    public void desabonner(ObservateurExpedition observateur) {
+        observateurs.remove(observateur);
+    }
+
     private void changerEtat(EtatExpedition nouvelEtat) {
         etat = nouvelEtat;
+        for (ObservateurExpedition observateur : List.copyOf(observateurs)) {
+            try {
+                observateur.actualiser(nouvelEtat);
+            } catch (RuntimeException exception) {
+                System.err.println("Échec d’une notification : " + exception.getMessage());
+            }
+        }
     }
 
     public double estimerCout() {

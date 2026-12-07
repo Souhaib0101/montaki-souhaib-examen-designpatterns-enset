@@ -2,6 +2,7 @@ package net.montaki.examendesignpatterns;
 
 import net.montaki.examendesignpatterns.adapter.AncienTarifAdapter;
 import net.montaki.examendesignpatterns.model.*;
+import net.montaki.examendesignpatterns.observer.ObservateurExpedition;
 import net.montaki.examendesignpatterns.state.EnPreparation;
 import net.montaki.examendesignpatterns.state.EnTransit;
 import net.montaki.examendesignpatterns.state.Livree;
@@ -9,6 +10,7 @@ import net.montaki.examendesignpatterns.strategy.TarifExpress;
 import net.montaki.examendesignpatterns.strategy.TarifStandard;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -19,6 +21,17 @@ public class ExamenDesignPatternsApplication {
         Site rabat = new Site("RAB", "Rabat", TypeSite.CENTRE_TRI);
         Site kenitra = new Site("KEN", "Kénitra", TypeSite.POINT_RELAIS);
         Expedition expedition = new Expedition(new Colis("C-001", 2));
+        List<String> notifications = new ArrayList<>();
+        ObservateurExpedition tableauDeBord = etat -> {
+            notifications.add("Tableau de bord : " + etat.libelle());
+            System.out.println(notifications.getLast());
+        };
+        ObservateurExpedition informationClient = etat -> {
+            notifications.add("Information client : " + etat.libelle());
+            System.out.println(notifications.getLast());
+        };
+        expedition.abonner(tableauDeBord);
+        expedition.abonner(informationClient);
         Troncon premier = new Troncon(casa, rabat, 90, new TarifStandard());
         Troncon second = new Troncon(rabat, kenitra, 45, new TarifStandard());
         List<Troncon> trajet = List.of(premier, second);
@@ -51,17 +64,23 @@ public class ExamenDesignPatternsApplication {
         second.setPolitiqueTarifaire(new TarifStandard());
 
         verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Confirmation en préparation");
+        verifier(notifications.isEmpty(), "Aucune notification pour les opérations refusées");
         expedition.expedier();
         verifier(expedition.getEtat() instanceof EnTransit, "Passage en transit");
+        verifier(notifications.equals(List.of("Tableau de bord : En transit", "Information client : En transit")),
+                "Les deux abonnés sont notifiés en transit");
         verifierRefus(IllegalStateException.class, expedition::expedier, "Seconde expédition en transit");
         verifierRefus(IllegalStateException.class, () -> expedition.modifierItineraire(List.of(second)),
                 "Modification en transit");
         verifier(expedition.getEtat() instanceof EnTransit && expedition.getItineraire().equals(trajet),
                 "État et itinéraire conservés en transit");
+        expedition.desabonner(informationClient);
         expedition.confirmerLivraison();
         verifier(expedition.getEtat() instanceof Livree, "Passage à livrée");
         verifierRefus(IllegalStateException.class, expedition::confirmerLivraison, "Seconde confirmation");
         verifier(expedition.getEtat() instanceof Livree, "L’expédition reste livrée");
+        verifier(notifications.equals(List.of("Tableau de bord : En transit", "Information client : En transit",
+                "Tableau de bord : Livrée")), "Après désabonnement, seul le tableau de bord reçoit la livraison");
     }
 
     private static void verifierMontant(double attendu, double obtenu, String scenario) {
